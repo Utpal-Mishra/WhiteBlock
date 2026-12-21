@@ -233,3 +233,22 @@ The operating loop is now:
 
 `discover → retain → reconcile → review evidence gaps → classify → recommend when eligible → enrich through partnership later`.
 
+
+## Implementation tranche 2 — Dublin official source evidence
+
+The reconciled importer retains the published 2021 accessible-space and June 2025
+meter sources as separate Dublin City Council evidence records. The geographic
+sanity bounds are not an exact administrative-boundary validation. These records
+are not current vacancy or verified parking permission. The optional Pages
+sidecar is checked before publishing; absent sources remain ready rather than
+reported as integrated. A meter is not a bay; accessible locations require
+entitlement and may change. The latest source period is displayed in Discover.
+Phase 1.5 remains active; no automatic canonical promotion is enabled.
+
+Source references (CC BY 4.0, Dublin City Council):
+- https://data.gov.ie/dataset/accessible-parking-spaces-dcc
+- https://data.gov.ie/dataset/parking-meters-location-tariffs-and-zones-in-dublin-city
+
+The structured evidence IDs, source keys, URLs and time periods can be used as
+future retrieval-tool inputs, but no model, vector store, or MCP endpoint is
+deployed by this tranche.

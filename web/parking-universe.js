@@ -38,6 +38,7 @@
   function regionCard(region) {
     const summary = region.source_family_summary || {};
     const resolution = region.resolution || {};
+    const sourceKeys = region.source_key_progress || {};
     const review = region.review_queue || {};
     const gaps = Object.entries(region.source_family_status || {})
       .filter(([, status]) => status !== "integrated")
@@ -54,8 +55,13 @@
         </div>
         <div class="universe-main-stat">
           <strong>${integer(region.known_assets)}</strong>
-          <span>known mapped/evidence-backed assets</span>
+          <span>canonical mapped/evidence-backed assets</span>
         </div>
+        ${Number(region.universe_evidence_records || 0) > 0 ? `
+          <div class="universe-evidence-stat">
+            <strong>+${integer(region.universe_evidence_records)}</strong>
+            <span>official Phase 1.5 evidence records awaiting reconciliation / eligibility resolution · source periods: ${esc((region.universe_evidence_source_periods || []).join(", ") || "unknown")} · not current vacancy</span>
+          </div>` : ""}
         <div class="universe-resolution-grid">
           <span><small>Access resolved</small><b>${pct(resolution.access?.percent)}</b></span>
           <span><small>Capacity known</small><b>${pct(resolution.capacity?.percent)}</b></span>
@@ -64,9 +70,13 @@
         </div>
         <div class="universe-source-progress">
           <span><b>${integer(summary.integrated)}</b> source families integrated</span>
-          <span><b>${integer(summary.ready_to_integrate)}</b> ready next</span>
+          <span><b>${integer(sourceKeys.ready_to_integrate_count || 0)}</b> specific sources ready next</span>
           <span><b>${integer(summary.gaps)}</b> gaps</span>
         </div>
+        ${Array.isArray(sourceKeys.ready_to_integrate_sources) && sourceKeys.ready_to_integrate_sources.length ? `
+        <div class="universe-ready-sources"><small>Next structured sources</small>
+          ${sourceKeys.ready_to_integrate_sources.slice(0, 4).map(source => `<span>${esc(source.publisher)} · ${esc(familyLabel(source.source_key))}</span>`).join("")}
+        </div>` : ""}
         <div class="universe-review-strip">
           <span><b>${integer(review.count)}</b> evidence-review tasks</span>
           <span><b>${integer(review.unknown_access)}</b> access unresolved</span>
@@ -104,6 +114,10 @@
           <div class="universe-summary-number">
             <strong>${integer(report.known_assets_across_deployed_snapshots)}</strong>
             <span>assets in current deployment snapshots</span>
+          </div>
+          <div class="universe-summary-number evidence">
+            <strong>${integer(report.universe_evidence_records_across_deployment)}</strong>
+            <span>source evidence records not yet canonical/recommendable</span>
           </div>
           <div class="universe-summary-number review">
             <strong>${integer(evidenceReview.items)}</strong>

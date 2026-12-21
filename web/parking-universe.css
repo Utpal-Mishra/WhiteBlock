@@ -82,3 +82,8 @@
   .universe-review-strip { grid-template-columns:1fr; }
 }
 
+
+.universe-summary-number.evidence strong { color:var(--green); }
+.universe-evidence-stat, .universe-ready-sources { display:grid; gap:5px; padding:9px; margin:8px 0; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-size:10px; overflow-wrap:anywhere; }
+.universe-evidence-stat strong { color:var(--green); font-size:16px; }
+.universe-ready-sources span { color:var(--text); }

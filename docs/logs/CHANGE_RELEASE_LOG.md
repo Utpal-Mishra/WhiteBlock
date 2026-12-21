@@ -247,3 +247,12 @@
 - Added: WB-CAND candidate contract, automated detection-batch contract, imagery-source licensing registry, detection/cross-match pipeline, change-review pipeline, verification queue, Discover status surface, deployment integration and tests.
 - Guardrail: no imagery-derived candidate is recommendable or public-access verified by default.
 - Status: implemented on Phase 4 branch; CI/live deployment pending.
+
+### 2026-12-21 — Dublin official evidence reconciliation (proposed release)
+
+Reconcile the source importer from PR #48 on current main, retaining the existing
+shared review queue, Phase 4 artifacts and Dublin last-known-good deployment
+path. Add optional evidence sidecar, source-period disclosure, source-availability
+accounting and tests. No driver-ranking changes. Release acceptance requires CI
+and successful Pages publication; evidence fetch and manual UI acceptance are
+separate.

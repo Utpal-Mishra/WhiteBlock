@@ -58,6 +58,28 @@ class ParkingUniverseCoverageTests(unittest.TestCase):
                 "capacity": 50,
                 "access_type": "public",
             }])
+            (directory / "dublin_parking_universe_evidence.json").write_text(
+                json.dumps({
+                    "purpose": "phase_1_5_parking_universe_evidence_not_driver_inventory",
+                    "records": [
+                        {
+                            "evidence_id": "WB-EVID-IE-DUB-ACCESS-1",
+                            "evidence_class": "accessible_parking_space",
+                            "source_key": "dublin_city_accessible_parking",
+                            "latitude": 53.35, "longitude": -6.26,
+                            "recommendation_eligible": False,
+                        },
+                        {
+                            "evidence_id": "WB-EVID-IE-DUB-METER-1",
+                            "evidence_class": "on_street_parking_meter_anchor",
+                            "source_key": "dublin_city_parking_meters",
+                            "latitude": 53.35, "longitude": -6.26,
+                            "recommendation_eligible": False,
+                        },
+                    ]
+                }),
+                encoding="utf-8",
+            )
 
             report = parking_universe.build_report(self.config_path, directory)
             self.assertEqual(
@@ -65,6 +87,18 @@ class ParkingUniverseCoverageTests(unittest.TestCase):
                 "source_and_geography_completeness_progress_not_literal_real_world_completeness",
             )
             self.assertEqual(report["known_assets_across_deployed_snapshots"], 4)
+            self.assertEqual(report["universe_evidence_records_across_deployment"], 2)
+            self.assertEqual(report["regions"]["dublin"]["universe_evidence_records"], 2)
+            self.assertEqual(report["regions"]["dublin"]["universe_evidence_recommendation_eligible"], 0)
+            self.assertEqual(
+                report["regions"]["dublin"]["universe_evidence_class_counts"]["accessible_parking_space"],
+                1,
+            )
+            self.assertEqual(report["regions"]["dublin"]["source_key_progress"]["ready_to_integrate_count"], 3)
+            self.assertIn(
+                "dublin_city_multistorey_live",
+                report["regions"]["dublin"]["source_key_progress"]["ready_to_integrate_source_keys"],
+            )
             self.assertEqual(report["regions"]["cork"]["known_assets"], 1)
             self.assertEqual(report["regions"]["cork"]["resolution"]["capacity"]["count"], 1)
             self.assertEqual(report["regions"]["dublin"]["resolution"]["access"]["count"], 0)
@@ -107,6 +141,21 @@ class ParkingUniverseCoverageTests(unittest.TestCase):
             self.assertIn("candidate_state", item["reasons"])
             self.assertGreater(item["priority"], 0)
 
+    def test_missing_or_unsafe_sidecar_is_not_integrated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.write_snapshot(directory, "dublin_parking_snapshot.json", [])
+            for payload in [None, {"purpose": "phase_1_5_parking_universe_evidence_not_driver_inventory",
+                     "records": [{"evidence_id": "WB-EVID-IE-DUB-METER-1",
+                                  "source_key": "dublin_city_parking_meters",
+                                  "latitude": 53.35, "longitude": -6.26,
+                                  "recommendation_eligible": True}]}]:
+                if payload is not None:
+                    (directory / "dublin_parking_universe_evidence.json").write_text(json.dumps(payload))
+                dublin = parking_universe.build_report(self.config_path, directory)["regions"]["dublin"]
+                self.assertEqual(dublin["universe_evidence_records"], 0)
+                self.assertEqual(dublin["source_key_progress"]["ready_to_integrate_count"], 5)
+
     def test_phase_15_database_state_migration_exists(self):
         migration = (ROOT / "db" / "migrations" / "006_parking_universe_states.sql").read_text(encoding="utf-8")
         self.assertIn("physical_status", migration)
@@ -120,7 +169,8 @@ class ParkingUniverseCoverageTests(unittest.TestCase):
         statuses = parking_universe.source_family_status(config, "dublin")
         self.assertEqual(statuses["open_geospatial"], "integrated")
         self.assertEqual(statuses["official_local_authority"], "ready_to_integrate")
-        self.assertEqual(statuses["accessible_parking"], "ready_to_integrate")
+        self.assertEqual(statuses["accessible_parking"], "integrated")
+        self.assertEqual(statuses["parking_rules_bylaws"], "integrated")
         self.assertEqual(statuses["retail_customer_parking"], "gap")
 
 
