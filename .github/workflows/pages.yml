@@ -315,6 +315,34 @@ jobs:
           python scripts/apply_imagery_review_evidence.py --snapshot web/data/kildare_parking_snapshot.json --region Kildare
           python scripts/apply_imagery_review_evidence.py --snapshot web/data/bray_parking_snapshot.json --region Bray
 
+      - name: Acquire official Dublin Phase 1.5 evidence
+        run: |
+          rm -f web/data/dublin_parking_universe_evidence.json
+          if timeout 100s python scripts/ingest_dublin_parking_universe_evidence.py \
+            --output web/data/dublin_parking_universe_evidence.json; then
+            echo "Official Dublin evidence sidecar fetched (source periods retained)"
+          else
+            echo "::warning::Official Dublin evidence refresh unavailable; attempting previous published evidence"
+            rm -f web/data/dublin_parking_universe_evidence.json
+            curl --fail --silent --show-error --location --max-time 20 \
+              "https://utpal-mishra.github.io/WhiteBlock/data/dublin_parking_universe_evidence.json" \
+              --output web/data/dublin_parking_universe_evidence.json || rm -f web/data/dublin_parking_universe_evidence.json
+          fi
+          # Never publish malformed, unknown-source or recommendable evidence.
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          from scripts.build_parking_universe_coverage import universe_evidence_records
+          path = Path("web/data/dublin_parking_universe_evidence.json")
+          if path.exists():
+              records, files = universe_evidence_records(path.parent, "dublin")
+              if not files or not records:
+                  print("::warning::Rejected invalid official Dublin evidence sidecar")
+                  path.unlink()
+              else:
+                  print("Validated non-recommendable evidence records:", len(records))
+          PYTHON
+
       - name: Build Phase 4 parking supply discovery artifacts
         run: |
           DETECTION_ARGS=()

@@ -12,6 +12,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from copy import deepcopy
 from typing import Any, Dict, Iterable, List, Mapping, Sequence
 
 
@@ -20,6 +21,10 @@ REGION_FILES = {
     "kildare": ("kildare_parking_snapshot.json",),
     "dublin": ("dublin_parking_snapshot.json",),
     "wicklow": ("wicklow_parking_snapshot.json", "bray_parking_snapshot.json"),
+}
+
+REGION_EVIDENCE_FILES = {
+    "dublin": ("dublin_parking_universe_evidence.json",),
 }
 
 
@@ -75,6 +80,42 @@ def snapshot_records(snapshot_dir: Path, region: str) -> tuple[List[Dict[str, An
             records.extend(row for row in rows if isinstance(row, dict))
             loaded_files.append(filename)
     return dedupe(records), loaded_files
+
+
+def universe_evidence_records(snapshot_dir: Path, region: str) -> tuple[List[Dict[str, Any]], List[str]]:
+    records: List[Dict[str, Any]] = []
+    loaded_files: List[str] = []
+    for filename in REGION_EVIDENCE_FILES.get(region, ()):
+        path = snapshot_dir / filename
+        if not path.exists():
+            continue
+        try:
+            payload = load_json(path)
+        except (ValueError, OSError):
+            continue
+        if not isinstance(payload, dict) or payload.get("purpose") != "phase_1_5_parking_universe_evidence_not_driver_inventory":
+            continue
+        rows = payload.get("records")
+        if not isinstance(rows, list):
+            continue
+        if any(not isinstance(row, dict)
+               or not str(row.get("evidence_id", "")).startswith("WB-EVID-IE-DUB-")
+               or row.get("recommendation_eligible") is not False
+               or row.get("source_key") not in {"dublin_city_accessible_parking", "dublin_city_parking_meters"}
+               or not has_coordinates(row) for row in rows):
+            continue
+        records.extend(rows)
+        loaded_files.append(filename)
+
+    seen = set()
+    output: List[Dict[str, Any]] = []
+    for index, record in enumerate(records):
+        key = str(record.get("evidence_id") or stable_id(record, index))
+        if key in seen:
+            continue
+        seen.add(key)
+        output.append(dict(record))
+    return output, loaded_files
 
 
 def has_coordinates(record: Mapping[str, Any]) -> bool:
@@ -238,6 +279,34 @@ def percentage(count: int, total: int) -> float | None:
     return round(100.0 * count / total, 1)
 
 
+def source_key_progress(config: Mapping[str, Any], region: str) -> Dict[str, Any]:
+    region_cfg = (config.get("regions") or {}).get(region) or {}
+    sources = config.get("sources") or {}
+    integrated_keys = [
+        key for key in (region_cfg.get("integrated_source_keys") or [])
+        if key in sources
+    ]
+    ready_keys = [
+        key for key in (region_cfg.get("ready_to_integrate") or [])
+        if key in sources
+    ]
+    return {
+        "integrated_count": len(integrated_keys),
+        "ready_to_integrate_count": len(ready_keys),
+        "integrated_source_keys": integrated_keys,
+        "ready_to_integrate_source_keys": ready_keys,
+        "ready_to_integrate_sources": [
+            {
+                "source_key": key,
+                "publisher": sources[key].get("publisher"),
+                "family": sources[key].get("family"),
+                "role": sources[key].get("role") or [],
+            }
+            for key in ready_keys
+        ],
+    }
+
+
 def source_family_status(config: Mapping[str, Any], region: str) -> Dict[str, str]:
     required = list(config.get("required_source_families") or [])
     region_cfg = (config.get("regions") or {}).get(region) or {}
@@ -292,6 +361,7 @@ def programme_readiness_score(
 
 def region_report(config: Mapping[str, Any], snapshot_dir: Path, region: str) -> Dict[str, Any]:
     records, loaded_files = snapshot_records(snapshot_dir, region)
+    universe_evidence, evidence_files = universe_evidence_records(snapshot_dir, region)
     total = len(records)
     access = sum(1 for row in records if known_access(row))
     capacity = sum(1 for row in records if known_capacity(row))
@@ -313,7 +383,28 @@ def region_report(config: Mapping[str, Any], snapshot_dir: Path, region: str) ->
         key = asset_class(record)
         classes[key] = classes.get(key, 0) + 1
 
-    statuses = source_family_status(config, region)
+    evidence_classes: Dict[str, int] = {}
+    recommendation_eligible_evidence = 0
+    for record in universe_evidence:
+        key = str(record.get("evidence_class") or record.get("asset_class") or "other")
+        evidence_classes[key] = evidence_classes.get(key, 0) + 1
+        if record.get("recommendation_eligible") is True:
+            recommendation_eligible_evidence += 1
+
+    # Registry integration is an implementation claim, not proof that the
+    # deployed sidecar is present. Demote absent evidence-source families.
+    runtime_config = deepcopy(config)
+    region_cfg = runtime_config["regions"][region]
+    available_keys = {row["source_key"] for row in universe_evidence}
+    for key in list(region_cfg.get("integrated_source_keys", [])):
+        if (runtime_config["sources"].get(key, {}).get("status") == "integrated_evidence_sidecar"
+                and key not in available_keys):
+            region_cfg["integrated_source_keys"].remove(key)
+            if key not in region_cfg.setdefault("ready_to_integrate", []):
+                region_cfg["ready_to_integrate"].append(key)
+    statuses = source_family_status(runtime_config, region)
+    source_progress = source_key_progress(runtime_config, region)
+    source_periods = sorted({str(row.get("source_data_period") or row.get("source_data_updated") or "unknown") for row in universe_evidence})
     access_pct = percentage(access, total)
     capacity_pct = percentage(capacity, total)
     rules_pct = percentage(rules, total)
@@ -323,6 +414,11 @@ def region_report(config: Mapping[str, Any], snapshot_dir: Path, region: str) ->
         "label": ((config.get("regions") or {}).get(region) or {}).get("label", region.title()),
         "inventory_status": ((config.get("regions") or {}).get(region) or {}).get("status", "unknown"),
         "loaded_snapshot_files": loaded_files,
+        "loaded_universe_evidence_files": evidence_files,
+        "universe_evidence_records": len(universe_evidence),
+        "universe_evidence_recommendation_eligible": recommendation_eligible_evidence,
+        "universe_evidence_class_counts": dict(sorted(evidence_classes.items())),
+        "universe_evidence_source_periods": source_periods,
         "known_assets": total,
         "candidate_count": candidate_count,
         "candidate_scope_note": "Count is derived only from deployed source-backed records explicitly marked candidate/unverified; browser-local proposals remain excluded.",
@@ -343,6 +439,7 @@ def region_report(config: Mapping[str, Any], snapshot_dir: Path, region: str) ->
             "ev_evidence": {"count": ev, "percent": percentage(ev, total)},
         },
         "asset_class_counts": dict(sorted(classes.items())),
+        "source_key_progress": source_progress,
         "source_family_status": statuses,
         "source_family_summary": {
             "integrated": sum(1 for value in statuses.values() if value == "integrated"),
@@ -365,6 +462,7 @@ def build_report(config_path: Path, snapshot_dir: Path) -> Dict[str, Any]:
     }
 
     known_assets = sum(region["known_assets"] for region in regions.values())
+    evidence_records = sum(region["universe_evidence_records"] for region in regions.values())
     integrated = sum(region["source_family_summary"]["integrated"] for region in regions.values())
     ready = sum(region["source_family_summary"]["ready_to_integrate"] for region in regions.values())
     gaps = sum(region["source_family_summary"]["gaps"] for region in regions.values())
@@ -378,6 +476,7 @@ def build_report(config_path: Path, snapshot_dir: Path) -> Dict[str, Any]:
         "title": "Parking Universe Coverage",
         "coverage_claim": config.get("coverage_claim"),
         "known_assets_across_deployed_snapshots": known_assets,
+        "universe_evidence_records_across_deployment": evidence_records,
         "evidence_review": {
             "items": review_items,
             "unknown_access": unresolved_access,
@@ -445,6 +544,7 @@ def main() -> int:
         "review_output": str(args.review_output),
         "regions": len(report["regions"]),
         "known_assets": report["known_assets_across_deployed_snapshots"],
+        "universe_evidence_records": report["universe_evidence_records_across_deployment"],
         "review_items": review_queue["review_items"],
         "source_family_instances": report["source_family_instances"],
     }))
