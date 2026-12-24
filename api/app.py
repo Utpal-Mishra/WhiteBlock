@@ -347,3 +347,11 @@ def parking_evidence(parking_id: str) -> EvidenceResponse:
 
     evidence = [EvidenceRecord(**dict(row)) for row in rows]
     return EvidenceResponse(parking_id=parking_id, count=len(evidence), evidence=evidence)
+
+@app.get("/v1/parking/{parking_id}/evidence-context")
+def parking_evidence_context(parking_id: str, field: str = Query(...)) -> dict[str, Any]:
+    from api.evidence_tools import ALLOWED_FIELDS, evidence_context
+    if field not in ALLOWED_FIELDS:
+        raise HTTPException(status_code=422, detail="Unsupported evidence field")
+    result = parking_evidence(parking_id)
+    return {"parking_id": parking_id, **evidence_context(result.evidence, field)}
