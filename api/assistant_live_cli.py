@@ -1,0 +1,26 @@
+"""Run local MCP-backed parking search with an explicit knowledge corpus."""
+import argparse
+import asyncio
+import json
+from pathlib import Path
+from api.knowledge import ingest
+from api.mcp_assistant import run_assistant
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("query")
+    parser.add_argument("--latitude", type=float, required=True)
+    parser.add_argument("--longitude", type=float, required=True)
+    parser.add_argument("--duration", type=int, required=True)
+    parser.add_argument("--documents", type=Path, required=True)
+    parser.add_argument("--customer", action="store_true")
+    args = parser.parse_args()
+    if not (-90 <= args.latitude <= 90 and -180 <= args.longitude <= 180 and 0 < args.duration <= 10080):
+        parser.error("Invalid coordinates or duration")
+    documents = ingest(json.loads(args.documents.read_text(encoding="utf-8")))
+    result = asyncio.run(run_assistant(args.query, args.duration, args.latitude,
+                                       args.longitude, documents, args.customer))
+    print(json.dumps(result, indent=2))
+
+if __name__ == "__main__":
+    main()
