@@ -1,6 +1,9 @@
 """Local MCP-backed assistant; no remote transport or model credentials."""
 import json
 import sys
+from datetime import datetime, timezone
+from api.evidence_corpus import build_evidence_corpus
+from api.knowledge import retrieve
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from api.parking_assistant import answer_parking
@@ -29,4 +32,6 @@ async def run_assistant(query, duration, latitude, longitude, documents, custome
                 parking_id = location["parking_id"]
                 answer["parking_evidence"][parking_id] = unpack(await session.call_tool(
                     "get_parking_evidence", {"parking_id": parking_id, "field": "maximum_stay_minutes"}))
+            internal = build_evidence_corpus(answer['parking_evidence'], datetime.now(timezone.utc).date().isoformat())
+            answer['internal_context'] = retrieve(list(documents) + internal, query, 'internal')
             return answer
