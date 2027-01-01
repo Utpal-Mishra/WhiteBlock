@@ -8,6 +8,8 @@ def assess_parking(location, duration_minutes, customer=False):
     access = location.get("access_type")
     if access == "customer" and not customer:
         blocked.append("Customer access required")
+    elif access in {"private", "restricted", "permit", "permit_only"}:
+        blocked.append("Restricted access")
     elif access not in {"public", "customer"}:
         unknown.append("Access not established")
     if location.get("lifecycle_status") not in {"verified", "published"}:
@@ -23,8 +25,8 @@ def assess_parking(location, duration_minutes, customer=False):
             "status": "excluded" if blocked else "needs_verification",
             "reasons": blocked + unknown, "guaranteed_available": False}
 
-def answer_parking(query, duration_minutes, locations, documents, customer=False):
-    external = retrieve(documents, query, "external")
+def answer_parking(query, duration_minutes, locations, documents, customer=False, *, region=None):
+    external = retrieve(documents, query, "external", region=region)
     internal = retrieve(documents, query, "internal")
     assessments = [assess_parking(item, duration_minutes, customer) for item in locations]
     return {"mode": "deterministic", "assessments": assessments,

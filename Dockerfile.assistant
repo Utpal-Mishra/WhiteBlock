@@ -3,6 +3,7 @@ WORKDIR /app
 COPY requirements.txt requirements-mcp.txt ./
 RUN pip install --no-cache-dir -r requirements-mcp.txt
 COPY api ./api
+COPY config/parking_knowledge.json config/reviewed_session_rules.json ./config/
 RUN useradd --create-home --uid 10001 assistant
 USER assistant
 ENTRYPOINT ["python", "-m", "api.assistant_live_cli"]

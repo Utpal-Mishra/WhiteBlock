@@ -48,6 +48,8 @@ def db_connection() -> Iterator[psycopg.Connection[Any]]:
     if not database_url:
         raise RuntimeError("DATABASE_URL is not configured")
     with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        if os.getenv("WHITEBLOCK_MCP_READ_ONLY") == "1":
+            connection.read_only = True
         yield connection
 
 

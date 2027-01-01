@@ -1,0 +1,93 @@
+[
+  {
+    "document_id": "dublin-where",
+    "region": "dublin",
+    "authority": "Dublin City Council",
+    "source_url": "https://www.dublincity.ie/travel-and-transport/parking-dublin-city/where-park-dublin-city",
+    "text": "Dublin city parking restrictions protect road users and traffic flow. The council explains permitted bay types and prohibited areas; local signs and the appropriate permit must be checked.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "dublin-pay",
+    "region": "dublin",
+    "authority": "Dublin City Council",
+    "source_url": "https://www.dublincity.ie/residential/parking-dublin-city-centre/pay-and-display-parking",
+    "text": "Dublin city pay-and-display parking uses tariff zones. Street signage indicates zone and operating hours. The zone and any additional restrictions must be verified before an individual stay.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "cork-street",
+    "region": "cork",
+    "authority": "Cork City Council",
+    "source_url": "https://www.corkcity.ie/en/council-services/services/parking-services/i-want-to-pay-for-on-street-parking/on-street-parking/",
+    "text": "Cork city on-street pay parking information plates indicate payment hours and maximum stay; signed short set-down spaces have separate restrictions.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "cork-pay",
+    "region": "cork",
+    "authority": "Cork City Council",
+    "source_url": "https://www.corkcity.ie/en/council-services/services/parking-services/i-want-to-pay-for-on-street-parking/how-to-pay/",
+    "text": "Cork city provides on-street payment information and separate instructions for municipal car parks. Payment methods and individual location rules may differ.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "cork-carparks",
+    "region": "cork",
+    "authority": "Cork City Council",
+    "source_url": "https://www.corkcity.ie/en/council-services/services/parking-services/i-need-a-city-centre-car-park/city-centre-car-parks/",
+    "text": "Cork city car park directory lists facility-specific opening hours and charges. Confirm the exact facility and current tariff.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "cork-tariffs",
+    "region": "cork",
+    "authority": "Cork City Council",
+    "source_url": "https://www.corkcity.ie/en/council-services/services/parking-services/parking-news/revised-multi-storey-car-park-charges/",
+    "text": "The council announced revised multi-storey car park tariffs for Paul Street and North Main Street from 2 September 2026. Charges vary by duration and facility; do not apply a generic hourly rate.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true,
+    "effective_from": "2026-09-02"
+  },
+  {
+    "document_id": "wicklow-bylaws",
+    "region": "wicklow",
+    "authority": "Wicklow County Council",
+    "source_url": "https://www.wicklow.ie/Living/Services/Roads-Transport/Road-Policy/Parking-Bye-Laws",
+    "text": "Wicklow County Council publishes parking bye-laws and district-specific parking arrangements. Consult current amendments and signage for the exact location.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "kildare-pay",
+    "region": "kildare",
+    "authority": "Kildare County Council",
+    "source_url": "https://kildarecoco.ie/AllServices/Transport/PayParking/",
+    "text": "Kildare County Council manages pay parking in multiple towns including Naas, Maynooth and Newbridge. Town-specific rules and permits must be checked.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  },
+  {
+    "document_id": "kildare-regulation",
+    "region": "kildare",
+    "authority": "Kildare County Council",
+    "source_url": "https://kildarecoco.ie/AllServices/Transport/Payparking/Regulationofparking/",
+    "text": "Kildare distinguishes shorter town-centre parking and long-term parking. The individual parking zone determines the actual maximum stay and payment.",
+    "retrieved_on": "2027-01-01",
+    "corpus": "external",
+    "context_only": true
+  }
+]
