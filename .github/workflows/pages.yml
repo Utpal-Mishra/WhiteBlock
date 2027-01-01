@@ -10,6 +10,8 @@ on:
       - "scripts/ingest_cork_county_parking_stable.py"
       - "scripts/export_web_snapshot.py"
       - "scripts/build_cork_availability_baseline.py"
+      - "scripts/backtest_parking_availability.py"
+      - "scripts/audit_parking_evidence_quality.py"
       - "web/availability-intelligence.js"
       - "scripts/ingest_wicklow_county_parking.py"
       - "scripts/build_ireland_region_boundaries.py"
@@ -638,6 +640,12 @@ jobs:
           print("WHITEBLOCK API mode:", "configured" if value else "snapshot fallback")
           print("WHITEBLOCK regional loader: optional Cork City + optional County Cork + optional County Kildare + optional County Wicklow + required County Dublin evidence snapshot")
           PY
+
+      - name: Build read-only priority diagnostics
+        continue-on-error: true
+        run: |
+          python scripts/backtest_parking_availability.py --history web/data/cork_observation_history.jsonl --output web/data/cork_availability_backtest.json
+          python scripts/audit_parking_evidence_quality.py --snapshot-dir web/data --output web/data/parking_evidence_quality.json
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

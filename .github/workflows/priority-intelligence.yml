@@ -1,0 +1,47 @@
+name: Priority intelligence integration
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: whiteblock
+          POSTGRES_USER: whiteblock
+          POSTGRES_PASSWORD: whiteblock_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U whiteblock -d whiteblock"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://whiteblock:whiteblock_test@localhost:5432/whiteblock
+      PGPASSWORD: whiteblock_test
+      WHITEBLOCK_TEST_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -r requirements-mcp.txt httpx
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - run: |
+          for migration in db/migrations/*.sql; do
+            psql -h localhost -U whiteblock -d whiteblock -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - run: |
+          python -m unittest discover -s tests -p test_priority_development.py -v
+          python -m unittest discover -s tests -p test_assistant_web.py -v
+          python -m unittest discover -s tests -p test_mcp_postgis_e2e.py -v
+          node --check api/assistant_assets/assistant.js
